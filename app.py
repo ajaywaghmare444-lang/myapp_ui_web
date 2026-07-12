@@ -3,6 +3,7 @@ AI Agent Chat — Streamlit UI
 Connects to a FastAPI backend at /api/v1/agent/ask
 """
 
+import os
 import requests
 import streamlit as st
 
@@ -287,7 +288,7 @@ st.markdown(
 # ──────────────────────────────────────────────
 # Session state init
 # ──────────────────────────────────────────────
-DEFAULT_BACKEND = "http://127.0.0.1:8000"
+DEFAULT_BACKEND = os.environ.get("BACKEND_URL", "http://127.0.0.1:8000")
 DEFAULT_SYSTEM  = "You are a helpful, professional, and concise assistant."
 
 if "messages"          not in st.session_state: st.session_state.messages          = []
