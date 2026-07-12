@@ -394,8 +394,8 @@ def ask_agent(prompt: str) -> dict:
             return {"error": detail}
     except requests.exceptions.Timeout:
         return {"error": "Request timed out. Is the backend running?"}
-    except Exception:
-        return {"error": "Could not reach the backend. Check the URL in Settings."}
+    except Exception as e:
+        return {"error": f"Could not reach the backend. Error: {type(e).__name__}: {str(e)}. URL: {url}"}
 
 # ──────────────────────────────────────────────
 # Main chat area
