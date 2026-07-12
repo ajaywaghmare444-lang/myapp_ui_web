@@ -322,15 +322,6 @@ with st.sidebar:
         except Exception:
             return False
 
-    backend_url = st.text_input(
-        "Backend URL",
-        value=st.session_state.backend_url,
-        placeholder="http://127.0.0.1:8000",
-        key="_backend_url_input",
-    )
-    if backend_url != st.session_state.backend_url:
-        st.session_state.backend_url = backend_url.rstrip("/") or DEFAULT_BACKEND
-
     online = check_connection(st.session_state.backend_url)
     dot_cls   = "online"  if online else "offline"
     dot_label = "Connected" if online else "Offline"
