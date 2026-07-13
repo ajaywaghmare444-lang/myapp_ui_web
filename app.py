@@ -4,8 +4,20 @@ Connects to a FastAPI backend at /api/v1/agent/ask
 """
 
 import os
+import logging
 import requests
 import streamlit as st
+from dotenv import load_dotenv
+
+# Load local environment configurations
+load_dotenv()
+
+# Setup structured logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+)
+logger = logging.getLogger("app.frontend")
 
 # ──────────────────────────────────────────────
 # Page config
@@ -392,6 +404,16 @@ def ask_agent(prompt: str) -> dict:
 # Main chat area
 # ──────────────────────────────────────────────
 
+# ── Health check notification banner ──
+if not online:
+    st.error("⚠️ Connection lost. The agent backend server is offline.")
+    col_retry, _ = st.columns([1.5, 3])
+    with col_retry:
+        if st.button("🔄 Retry Connection", key="retry_conn_btn", use_container_width=True):
+            logger.info("Retrying backend connection. Clearing health-check caches...")
+            st.cache_data.clear()
+            st.rerun()
+
 # ── Empty state ──
 if not st.session_state.messages:
     st.markdown(
@@ -418,7 +440,9 @@ if not st.session_state.messages:
     ]
     for col, (label, prompt) in zip([col1, col2, col3, col4], quick_questions):
         with col:
-            if st.button(label, key=f"quick_{label}", use_container_width=True):
+            # Disable quick questions if backend is offline
+            if st.button(label, key=f"quick_{label}", use_container_width=True, disabled=not online):
+                logger.info(f"Quick query triggered: '{prompt}'")
                 st.session_state.messages.append({"role": "user", "content": prompt})
                 st.rerun()
 
@@ -444,9 +468,11 @@ if st.session_state.messages and st.session_state.messages[-1]["role"] == "user"
     user_prompt = st.session_state.messages[-1]["content"]
     with st.chat_message("assistant", avatar="🤖"):
         with st.spinner("Thinking…"):
+            logger.info(f"Forwarding prompt to backend agent...")
             result = ask_agent(user_prompt)
 
         if "error" in result:
+            logger.error(f"Backend call returned error: {result['error']}")
             st.markdown(
                 f'<div class="error-bubble">⚠️ {result["error"]}</div>',
                 unsafe_allow_html=True,
@@ -457,6 +483,7 @@ if st.session_state.messages and st.session_state.messages[-1]["role"] == "user"
         else:
             answer = result["answer"]
             model_used = result.get("model_used", "")
+            logger.info(f"Backend response received successfully (Model: {model_used}).")
             st.write(answer)
             if model_used:
                 st.markdown(
@@ -468,7 +495,11 @@ if st.session_state.messages and st.session_state.messages[-1]["role"] == "user"
             )
         st.rerun()
 
-# ── Normal chat input ──
-if user_input := st.chat_input("Ask me anything… (Enter to send)"):
-    st.session_state.messages.append({"role": "user", "content": user_input})
-    st.rerun()
+# ── Normal chat input (disabled if backend is offline) ──
+if not online:
+    st.chat_input("Chat disabled — backend server is offline.", disabled=True)
+else:
+    if user_input := st.chat_input("Ask me anything… (Enter to send)"):
+        logger.info(f"User query submitted: '{user_input}'")
+        st.session_state.messages.append({"role": "user", "content": user_input})
+        st.rerun()
