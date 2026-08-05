@@ -41,37 +41,36 @@ st.markdown(
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
-    /* ── Global variables & resets ── */
+    /* ── Bupa Blue & White Enterprise Theme ── */
     :root {
-        --bg-primary:    #0B0F19;
-        --bg-secondary:  #111827;
-        --bg-card:       #1F2937;
-        --bg-input:      #374151;
-        --accent:        #6366F1;
-        --accent-hover:  #4F46E5;
-        --accent-glow:   rgba(99, 102, 241, 0.25);
-        --text-primary:  #F9FAFB;
-        --text-secondary:#9CA3AF;
-        --text-muted:    #6B7280;
-        --border:        rgba(255,255,255,0.08);
-        --danger:        #EF4444;
-        --success:       #10B981;
-        --radius-lg:     16px;
-        --radius-md:     10px;
-        --radius-sm:     6px;
+        --bg-primary:    #F4F8FC; /* Bupa Soft Ice White */
+        --bg-secondary:  #FFFFFF; /* Pure White */
+        --bg-card:       #FFFFFF; /* Pure White Cards */
+        --bg-input:      #FFFFFF;
+        --accent:        #0079C8; /* Signature Bupa Blue */
+        --accent-hover:  #005A9C; /* Deep Bupa Blue Hover */
+        --accent-subtle: rgba(0, 121, 200, 0.08);
+        --text-primary:  #002D54; /* Deep Bupa Navy Text */
+        --text-secondary:#334E68; /* Slate Blue Text */
+        --text-muted:    #627D98; /* Muted Slate Text */
+        --border:        #D9E2EC; /* Light Blue-Gray Border */
+        --border-strong: #BCCCDC; /* Strong Border */
+        --danger:        #D9383A;
+        --success:       #0284C7;
+        --radius-lg:     10px;
+        --radius-md:     6px;
+        --radius-sm:     4px;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
 
     html, body, [class*="css"] {
-        font-family: 'Inter', sans-serif !important;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+        color: var(--text-primary) !important;
     }
 
     .stApp {
-        background: var(--bg-primary) !important;
-        background-image: 
-            radial-gradient(at 10% 20%, rgba(99, 102, 241, 0.08) 0px, transparent 50%),
-            radial-gradient(at 90% 80%, rgba(16, 185, 129, 0.05) 0px, transparent 50%) !important;
+        background-color: var(--bg-primary) !important;
     }
 
     /* ── Custom Login Container ── */
@@ -83,16 +82,18 @@ st.markdown(
     .login-logo {
         width: 64px;
         height: 64px;
-        background: linear-gradient(135deg, var(--accent), #10B981);
-        border-radius: 18px;
+        background: var(--accent);
+        border-radius: 8px;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 32px;
+        font-size: 24px;
         margin: 0 auto 15px;
-        box-shadow: 0 0 30px rgba(99, 102, 241, 0.4);
-        color: white;
-        font-weight: bold;
+        color: #FFFFFF;
+        font-weight: 800;
+        font-style: italic;
+        font-family: 'Inter', sans-serif;
+        box-shadow: 0 4px 12px rgba(0, 121, 200, 0.25);
     }
 
     /* Form styling overrides */
@@ -100,8 +101,8 @@ st.markdown(
         background-color: var(--bg-secondary) !important;
         border: 1px solid var(--border) !important;
         border-radius: var(--radius-lg) !important;
-        padding: 30px !important;
-        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35) !important;
+        padding: 28px !important;
+        box-shadow: 0 4px 16px rgba(0, 45, 84, 0.06) !important;
     }
 
     /* Card block */
@@ -109,87 +110,82 @@ st.markdown(
         background-color: var(--bg-secondary);
         border: 1px solid var(--border);
         border-radius: var(--radius-lg);
-        padding: 24px;
-        box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
-        margin-bottom: 20px;
+        padding: 20px 24px;
+        margin-bottom: 18px;
+        box-shadow: 0 2px 8px rgba(0, 45, 84, 0.04);
     }
 
     /* Headers visual polish */
     .dashboard-title {
-        font-family: 'Manrope', sans-serif !important;
-        font-weight: 800 !important;
-        background: linear-gradient(135deg, #FFFFFF, #9CA3AF);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
+        font-family: 'Inter', sans-serif !important;
+        font-weight: 700 !important;
+        color: var(--text-primary) !important;
+        letter-spacing: -0.02em;
     }
 
     /* Buttons dynamic hover styling */
     div.stButton > button:first-child {
-        background: linear-gradient(135deg, var(--accent), #4F46E5) !important;
-        color: white !important;
+        background: var(--accent) !important;
+        color: #FFFFFF !important;
         border: none !important;
         border-radius: var(--radius-md) !important;
-        padding: 10px 24px !important;
+        padding: 9px 20px !important;
         font-weight: 600 !important;
-        box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3) !important;
-        transition: all 0.2s !important;
+        box-shadow: 0 2px 6px rgba(0, 121, 200, 0.25) !important;
+        transition: background 0.15s ease, transform 0.1s ease !important;
         width: 100%;
     }
     div.stButton > button:first-child:hover {
-        transform: translateY(-2px) !important;
-        box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45) !important;
-    }
-    div.stButton > button:first-child:active {
-        transform: translateY(0px) !important;
+        background: var(--accent-hover) !important;
     }
 
     /* Secondary / Sidebar buttons */
     div[data-testid="stSidebar"] div.stButton > button:first-child {
-        background: rgba(255, 255, 255, 0.04) !important;
+        background: #F1F5F9 !important;
         color: var(--text-primary) !important;
         border: 1px solid var(--border) !important;
         box-shadow: none !important;
         border-radius: var(--radius-sm) !important;
     }
     div[data-testid="stSidebar"] div.stButton > button:first-child:hover {
-        background: rgba(255, 255, 255, 0.08) !important;
-        border-color: var(--text-secondary) !important;
-        transform: none !important;
+        background: #E2E8F0 !important;
+        border-color: var(--border-strong) !important;
     }
 
     /* Tabs Styling */
     .stTabs [data-baseweb="tab-list"] {
-        gap: 8px;
-        background-color: rgba(17, 24, 39, 0.6);
-        padding: 6px;
+        gap: 6px;
+        background-color: #E6F0FA;
+        padding: 4px;
         border-radius: var(--radius-md);
         border: 1px solid var(--border);
     }
     .stTabs [data-baseweb="tab"] {
-        height: 38px;
+        height: 36px;
         white-space: pre;
         background-color: transparent;
         border-radius: var(--radius-sm);
         color: var(--text-secondary);
         font-size: 13px;
-        font-weight: 500;
-        transition: all 0.2s;
+        font-weight: 600;
+        transition: all 0.15s;
         border: none !important;
-        padding: 0 16px;
+        padding: 0 14px;
     }
     .stTabs [data-baseweb="tab"]:hover {
-        color: var(--text-primary);
-        background-color: rgba(255, 255, 255, 0.04);
+        color: var(--accent);
+        background-color: rgba(255, 255, 255, 0.5);
     }
     .stTabs [aria-selected="true"] {
         background-color: var(--accent) !important;
         color: #FFFFFF !important;
         font-weight: 600 !important;
+        box-shadow: 0 2px 4px rgba(0, 121, 200, 0.2) !important;
     }
 
     /* Sidebar background */
     section[data-testid="stSidebar"] {
-        background: var(--bg-secondary) !important;
+        background: #FFFFFF !important;
         border-right: 1px solid var(--border) !important;
     }
     section[data-testid="stSidebar"] * {
@@ -198,17 +194,22 @@ st.markdown(
 
     /* Custom form inputs focus */
     .stTextInput input, .stTextArea textarea, .stSelectbox select {
-        background-color: var(--bg-card) !important;
+        background-color: #FFFFFF !important;
         border: 1px solid var(--border) !important;
         color: var(--text-primary) !important;
         border-radius: var(--radius-sm) !important;
     }
     .stTextInput input:focus, .stTextArea textarea:focus {
         border-color: var(--accent) !important;
-        box-shadow: 0 0 0 2px var(--accent-glow) !important;
+        box-shadow: 0 0 0 2px var(--accent-subtle) !important;
     }
 
-    /* Hide Streamlit components */
+    /* Streamlit Metric Overrides */
+    div[data-testid="stMetricValue"] {
+        color: var(--text-primary) !important;
+    }
+
+    /* Hide Streamlit default chrome */
     header[data-testid="stHeader"] { visibility: hidden; height: 0px; }
     footer { visibility: hidden; }
     #MainMenu { visibility: hidden; }
@@ -257,9 +258,9 @@ if not st.session_state.logged_in:
         st.markdown(
             """
             <div class="login-container">
-                <div class="login-logo">⚡</div>
-                <h2 class="dashboard-title" style="margin-bottom: 8px;">AgileForge Studio</h2>
-                <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 24px;">Enterprise Story Creator Portal</p>
+                <div class="login-logo">Bupa</div>
+                <h2 class="dashboard-title" style="margin-bottom: 8px; color: #002D54;">Agile Story Studio</h2>
+                <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 24px;">Enterprise Healthcare Agile Studio</p>
             </div>
             """,
             unsafe_allow_html=True
@@ -300,9 +301,9 @@ with col_head_logo:
     st.markdown(
         """
         <div style="display: flex; align-items: center; gap: 10px; padding-top: 5px;">
-            <span style="font-size: 26px;">⚡</span>
-            <span class="dashboard-title" style="font-size: 22px; font-weight: 800; font-family: 'Manrope', sans-serif;">AgileForge Studio</span>
-            <span style="font-size: 11px; font-weight: 600; color: var(--text-muted); background: rgba(255, 255, 255, 0.05); padding: 2px 8px; border-radius: 10px; margin-left: 5px;">v1.2 Enterprise</span>
+            <div style="background: #0079C8; color: #FFFFFF; font-weight: 800; font-style: italic; padding: 4px 10px; border-radius: 6px; font-size: 18px; font-family: 'Inter', sans-serif; letter-spacing: -0.03em; box-shadow: 0 2px 6px rgba(0, 121, 200, 0.2);">Bupa</div>
+            <span class="dashboard-title" style="font-size: 20px; font-weight: 700; color: #002D54;">Agile Story Studio</span>
+            <span style="font-size: 11px; font-weight: 600; color: #0079C8; background: #E0F2FE; border: 1px solid #BAE6FD; padding: 2px 8px; border-radius: 10px; margin-left: 5px;">v1.2 Enterprise</span>
         </div>
         """,
         unsafe_allow_html=True
@@ -482,11 +483,16 @@ def ask_agent(prompt: str) -> dict:
                 "system_instruction": st.session_state.system_instruction,
                 "temperature": st.session_state.temperature,
             },
-            timeout=60,
+            timeout=300,
         )
         if resp.ok:
             data = resp.json()
-            return {"answer": data.get("answer", ""), "model_used": data.get("model_used", "")}
+            return {
+                "answer": data.get("answer", ""),
+                "model_used": data.get("model_used", ""),
+                "token_usage": data.get("token_usage"),
+                "agent_history": data.get("agent_history", [])
+            }
         else:
             detail = resp.json().get("detail", f"Request failed ({resp.status_code})")
             return {"error": detail}
@@ -622,7 +628,9 @@ Please write ONLY inside these blocks. Ensure there is no pre-text or post-text 
                 "qa": qa_val,
                 "jira": jira_val,
                 "raw_text": answer,
-                "model": model_used
+                "model": model_used,
+                "token_usage": result.get("token_usage"),
+                "agent_history": result.get("agent_history", [])
             }
             
             st.session_state.created_stories.append(new_story)
@@ -659,13 +667,13 @@ with col_viewer:
         # Meta badge panel
         st.markdown(
             f"""
-            <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px; margin-bottom: 20px; margin-top: 15px;">
-                <p style="margin: 0; font-size: 9px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing:0.05em;">ACTIVE WORKSPACE ARTIFACT</p>
-                <h2 style="margin: 4px 0 12px 0; color: var(--text-primary); font-size: 20px; font-weight: 700; font-family:'Manrope', sans-serif;">{story['title']}</h2>
+            <div style="background: #FFFFFF; border: 1px solid #D9E2EC; border-radius: var(--radius-lg); padding: 18px; margin-bottom: 20px; margin-top: 15px; box-shadow: 0 2px 8px rgba(0, 45, 84, 0.04);">
+                <p style="margin: 0; font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing:0.05em;">ACTIVE WORKSPACE ARTIFACT</p>
+                <h2 style="margin: 4px 0 12px 0; color: #002D54; font-size: 18px; font-weight: 700;">{story['title']}</h2>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <span style="background: rgba(99, 102, 241, 0.15); color: #818CF8; border: 1px solid rgba(99, 102, 241, 0.3); font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600;">As a {story['persona']}</span>
-                    <span style="background: rgba(245, 158, 11, 0.15); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.3); font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600;">Priority: {story['priority']}</span>
-                    <span style="background: rgba(16, 185, 129, 0.15); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600;">Estimate: {story['story_points']} Points</span>
+                    <span style="background: #E0F2FE; color: #0369A1; border: 1px solid #BAE6FD; font-size: 11px; padding: 3px 10px; border-radius: 4px; font-weight: 600;">Persona: {story['persona']}</span>
+                    <span style="background: #F1F5F9; color: #334155; border: 1px solid #E2E8F0; font-size: 11px; padding: 3px 10px; border-radius: 4px; font-weight: 600;">Priority: {story['priority']}</span>
+                    <span style="background: #F1F5F9; color: #334155; border: 1px solid #E2E8F0; font-size: 11px; padding: 3px 10px; border-radius: 4px; font-weight: 600;">Estimate: {story['story_points']} Points</span>
                 </div>
             </div>
             """,
@@ -673,11 +681,12 @@ with col_viewer:
         )
         
         # Tabs viewer
-        tab_story, tab_tech, tab_qa, tab_jira = st.tabs([
+        tab_story, tab_tech, tab_qa, tab_jira, tab_history = st.tabs([
             "📄 User Story Card", 
             "🛠️ Tech Specs", 
             "🧪 QA Scenarios", 
-            "📦 DevOps Import"
+            "📦 DevOps Import",
+            "🤖 Agent History & Tokens"
         ])
         
         with tab_story:
@@ -687,8 +696,8 @@ with col_viewer:
             if story["description"]:
                 st.markdown(
                     f"""
-                    <div style="background: rgba(31, 41, 55, 0.3); border-left: 4px solid var(--accent); padding: 14px 18px; border-radius: var(--radius-sm); margin-bottom: 20px;">
-                        <span style="font-size:14px; font-family:monospace; line-height:1.6; color:var(--text-primary); white-space: pre-wrap;">{story['description']}</span>
+                    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-left: 4px solid #0079C8; padding: 14px 18px; border-radius: var(--radius-sm); margin-bottom: 20px;">
+                        <span style="font-size:14px; font-family:sans-serif; line-height:1.6; color:#002D54; white-space: pre-wrap;">{story['description']}</span>
                     </div>
                     """,
                     unsafe_allow_html=True
@@ -733,6 +742,53 @@ with col_viewer:
                     }
                 }
                 st.code(json.dumps(fallback_payload, indent=2), language="json")
+
+        with tab_history:
+            st.markdown("<h4 style='font-family:\"Manrope\", sans-serif; font-weight:700;'>Token Consumption & Agent Audit Log</h4>", unsafe_allow_html=True)
+            
+            # Token Metrics Bar
+            if story.get("token_usage"):
+                tu = story["token_usage"]
+                st.markdown(
+                    f"""
+                    <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 20px; margin-bottom: 20px;">
+                        <div style="display: flex; justify-content: space-around; text-align: center;">
+                            <div>
+                                <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Prompt Tokens</div>
+                                <div style="font-size: 20px; color: var(--text-primary); font-weight: 700;">{tu.get('prompt_tokens', 0):,}</div>
+                            </div>
+                            <div style="border-left: 1px solid var(--border); padding-left: 20px;">
+                                <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Completion Tokens</div>
+                                <div style="font-size: 20px; color: var(--text-primary); font-weight: 700;">{tu.get('completion_tokens', 0):,}</div>
+                            </div>
+                            <div style="border-left: 1px solid var(--border); padding-left: 20px;">
+                                <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Total Token Usage</div>
+                                <div style="font-size: 20px; color: #60A5FA; font-weight: 700;">{tu.get('total_tokens', 0):,}</div>
+                            </div>
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+            
+            # Agent Chat / Execution Log
+            history = story.get("agent_history", [])
+            if history:
+                st.markdown("<h5 style='font-family:\"Manrope\", sans-serif; font-weight:600;'>Execution Sequence & Agent Chat Logs</h5>", unsafe_allow_html=True)
+                for idx, step in enumerate(history, 1):
+                    agent_name = step.get("agent", f"Agent {idx}")
+                    agent_role = step.get("role", "")
+                    action_text = step.get("action", "")
+                    content = step.get("content", "")
+                    p_toks = step.get("prompt_tokens", 0)
+                    c_toks = step.get("completion_tokens", 0)
+                    
+                    with st.expander(f"Step {idx}: {agent_name} — {action_text}", expanded=(idx==1 or idx==len(history))):
+                        st.markdown(f"**Agent Role:** `{agent_role}` | **Step Prompt Tokens:** `{p_toks}` | **Step Completion Tokens:** `{c_toks}`")
+                        st.markdown("---")
+                        st.markdown(content)
+            else:
+                st.info("No detailed agent chat history recorded for this artifact.")
                 
         # Action bar at the bottom
         st.divider()
@@ -786,7 +842,7 @@ with col_viewer:
                     }
                     try:
                         url = f"{st.session_state.backend_url.rstrip('/')}/api/v1/agent/create_story"
-                        resp = requests.post(url, json=payload, timeout=45)
+                        resp = requests.post(url, json=payload, timeout=120)
                         if resp.ok:
                             res_data = resp.json()
                             issue_key = res_data.get("issue_key", "Unknown")
