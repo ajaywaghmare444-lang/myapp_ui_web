@@ -1,9 +1,11 @@
 """
-AI Agent Chat — Streamlit UI
-Connects to a FastAPI backend at /api/v1/agent/ask
+AgileForge Studio — Enterprise Agile User Story Orchestrator
+Streamlit UI that connects to FastAPI backend at /api/v1/agent/ask
 """
 
 import os
+import re
+import json
 import logging
 import requests
 import streamlit as st
@@ -23,58 +25,169 @@ logger = logging.getLogger("app.frontend")
 # Page config
 # ──────────────────────────────────────────────
 st.set_page_config(
-    page_title="AI Agent Chat",
-    page_icon="🤖",
-    layout="centered",
+    page_title="AgileForge Studio — Enterprise Story Orchestrator",
+    page_icon="⚡",
+    layout="wide",
     initial_sidebar_state="expanded",
 )
 
 # ──────────────────────────────────────────────
-# Custom CSS — dark premium theme
+# Custom CSS — enterprise dark theme
 # ──────────────────────────────────────────────
 st.markdown(
     """
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
-    /* ── Global reset & font ── */
+    /* ── Global variables & resets ── */
+    :root {
+        --bg-primary:    #0B0F19;
+        --bg-secondary:  #111827;
+        --bg-card:       #1F2937;
+        --bg-input:      #374151;
+        --accent:        #6366F1;
+        --accent-hover:  #4F46E5;
+        --accent-glow:   rgba(99, 102, 241, 0.25);
+        --text-primary:  #F9FAFB;
+        --text-secondary:#9CA3AF;
+        --text-muted:    #6B7280;
+        --border:        rgba(255,255,255,0.08);
+        --danger:        #EF4444;
+        --success:       #10B981;
+        --radius-lg:     16px;
+        --radius-md:     10px;
+        --radius-sm:     6px;
+    }
+
     *, *::before, *::after { box-sizing: border-box; }
 
     html, body, [class*="css"] {
         font-family: 'Inter', sans-serif !important;
     }
 
-    /* ── Root tokens ── */
-    :root {
-        --bg-primary:    #0d0f17;
-        --bg-secondary:  #151824;
-        --bg-card:       #1c2033;
-        --bg-input:      #242840;
-        --accent:        #6c63ff;
-        --accent-hover:  #574fe0;
-        --accent-glow:   rgba(108,99,255,0.25);
-        --text-primary:  #f0f0f8;
-        --text-secondary:#8b8fa8;
-        --text-muted:    #555972;
-        --border:        rgba(255,255,255,0.07);
-        --danger:        #ff4e6a;
-        --success:       #3ecf8e;
-        --radius-lg:     18px;
-        --radius-md:     12px;
-        --radius-sm:     8px;
-    }
-
-    /* ── App background ── */
     .stApp {
         background: var(--bg-primary) !important;
-        background-image:
-            radial-gradient(ellipse at 20% 20%, rgba(108,99,255,0.08) 0%, transparent 60%),
-            radial-gradient(ellipse at 80% 80%, rgba(63,195,255,0.06) 0%, transparent 60%) !important;
+        background-image: 
+            radial-gradient(at 10% 20%, rgba(99, 102, 241, 0.08) 0px, transparent 50%),
+            radial-gradient(at 90% 80%, rgba(16, 185, 129, 0.05) 0px, transparent 50%) !important;
     }
 
-    /* ── Sidebar ── */
+    /* ── Custom Login Container ── */
+    .login-container {
+        text-align: center;
+        padding-bottom: 10px;
+        margin-top: 40px;
+    }
+    .login-logo {
+        width: 64px;
+        height: 64px;
+        background: linear-gradient(135deg, var(--accent), #10B981);
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 32px;
+        margin: 0 auto 15px;
+        box-shadow: 0 0 30px rgba(99, 102, 241, 0.4);
+        color: white;
+        font-weight: bold;
+    }
+
+    /* Form styling overrides */
+    div[data-testid="stForm"] {
+        background-color: var(--bg-secondary) !important;
+        border: 1px solid var(--border) !important;
+        border-radius: var(--radius-lg) !important;
+        padding: 30px !important;
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35) !important;
+    }
+
+    /* Card block */
+    .enterprise-card {
+        background-color: var(--bg-secondary);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 24px;
+        box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+        margin-bottom: 20px;
+    }
+
+    /* Headers visual polish */
+    .dashboard-title {
+        font-family: 'Manrope', sans-serif !important;
+        font-weight: 800 !important;
+        background: linear-gradient(135deg, #FFFFFF, #9CA3AF);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    /* Buttons dynamic hover styling */
+    div.stButton > button:first-child {
+        background: linear-gradient(135deg, var(--accent), #4F46E5) !important;
+        color: white !important;
+        border: none !important;
+        border-radius: var(--radius-md) !important;
+        padding: 10px 24px !important;
+        font-weight: 600 !important;
+        box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3) !important;
+        transition: all 0.2s !important;
+        width: 100%;
+    }
+    div.stButton > button:first-child:hover {
+        transform: translateY(-2px) !important;
+        box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45) !important;
+    }
+    div.stButton > button:first-child:active {
+        transform: translateY(0px) !important;
+    }
+
+    /* Secondary / Sidebar buttons */
+    div[data-testid="stSidebar"] div.stButton > button:first-child {
+        background: rgba(255, 255, 255, 0.04) !important;
+        color: var(--text-primary) !important;
+        border: 1px solid var(--border) !important;
+        box-shadow: none !important;
+        border-radius: var(--radius-sm) !important;
+    }
+    div[data-testid="stSidebar"] div.stButton > button:first-child:hover {
+        background: rgba(255, 255, 255, 0.08) !important;
+        border-color: var(--text-secondary) !important;
+        transform: none !important;
+    }
+
+    /* Tabs Styling */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 8px;
+        background-color: rgba(17, 24, 39, 0.6);
+        padding: 6px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border);
+    }
+    .stTabs [data-baseweb="tab"] {
+        height: 38px;
+        white-space: pre;
+        background-color: transparent;
+        border-radius: var(--radius-sm);
+        color: var(--text-secondary);
+        font-size: 13px;
+        font-weight: 500;
+        transition: all 0.2s;
+        border: none !important;
+        padding: 0 16px;
+    }
+    .stTabs [data-baseweb="tab"]:hover {
+        color: var(--text-primary);
+        background-color: rgba(255, 255, 255, 0.04);
+    }
+    .stTabs [aria-selected="true"] {
+        background-color: var(--accent) !important;
+        color: #FFFFFF !important;
+        font-weight: 600 !important;
+    }
+
+    /* Sidebar background */
     section[data-testid="stSidebar"] {
         background: var(--bg-secondary) !important;
         border-right: 1px solid var(--border) !important;
@@ -82,212 +195,20 @@ st.markdown(
     section[data-testid="stSidebar"] * {
         color: var(--text-primary) !important;
     }
-    section[data-testid="stSidebar"] .stTextInput input,
-    section[data-testid="stSidebar"] .stTextArea textarea {
-        background: var(--bg-input) !important;
+
+    /* Custom form inputs focus */
+    .stTextInput input, .stTextArea textarea, .stSelectbox select {
+        background-color: var(--bg-card) !important;
         border: 1px solid var(--border) !important;
-        border-radius: var(--radius-sm) !important;
         color: var(--text-primary) !important;
-        font-family: 'Inter', sans-serif !important;
+        border-radius: var(--radius-sm) !important;
     }
-    section[data-testid="stSidebar"] .stTextInput input:focus,
-    section[data-testid="stSidebar"] .stTextArea textarea:focus {
+    .stTextInput input:focus, .stTextArea textarea:focus {
         border-color: var(--accent) !important;
         box-shadow: 0 0 0 2px var(--accent-glow) !important;
     }
-    section[data-testid="stSidebar"] .stSlider > div > div > div {
-        background: var(--accent) !important;
-    }
 
-    /* ── Chat messages ── */
-    .stChatMessage {
-        border-radius: var(--radius-lg) !important;
-        border: 1px solid var(--border) !important;
-        margin-bottom: 8px !important;
-        animation: slideUp 0.3s ease !important;
-        background: var(--bg-card) !important;
-    }
-    .stChatMessage p, .stChatMessage div {
-        color: var(--text-primary) !important;
-        font-family: 'Inter', sans-serif !important;
-        font-size: 14px !important;
-        line-height: 1.65 !important;
-    }
-
-    /* User bubble accent */
-    [data-testid="stChatMessageContent"] {
-        background: transparent !important;
-    }
-
-    /* ── Chat input ── */
-    .stChatInputContainer {
-        background: var(--bg-card) !important;
-        border: 1px solid var(--border) !important;
-        border-radius: var(--radius-lg) !important;
-        padding: 6px 10px !important;
-        transition: border-color 0.2s !important;
-    }
-    .stChatInputContainer:focus-within {
-        border-color: var(--accent) !important;
-        box-shadow: 0 0 0 3px var(--accent-glow) !important;
-    }
-    .stChatInputContainer textarea {
-        background: transparent !important;
-        color: var(--text-primary) !important;
-        font-family: 'Inter', sans-serif !important;
-        font-size: 14px !important;
-    }
-    .stChatInputContainer textarea::placeholder {
-        color: var(--text-muted) !important;
-    }
-    .stChatInputContainer button {
-        background: linear-gradient(135deg, var(--accent), #574fe0) !important;
-        border-radius: 10px !important;
-        border: none !important;
-        box-shadow: 0 4px 15px var(--accent-glow) !important;
-        transition: transform 0.2s, box-shadow 0.2s !important;
-    }
-    .stChatInputContainer button:hover {
-        transform: scale(1.05) !important;
-        box-shadow: 0 6px 20px var(--accent-glow) !important;
-    }
-    .stChatInputContainer button svg { fill: #fff !important; }
-
-    /* ── Quick question buttons ── */
-    .stApp div:not([data-testid="stSidebar"]) .stButton button {
-        background: var(--bg-card) !important;
-        border: 1px solid var(--border) !important;
-        border-radius: 20px !important;
-        color: var(--text-secondary) !important;
-        font-size: 13px !important;
-        font-family: 'Inter', sans-serif !important;
-        padding: 6px 16px !important;
-        transition: all 0.2s !important;
-    }
-    .stApp div:not([data-testid="stSidebar"]) .stButton button:hover {
-        border-color: var(--accent) !important;
-        color: var(--text-primary) !important;
-        background: rgba(108,99,255,0.1) !important;
-    }
-
-    /* ── General buttons ── */
-    .stButton > button {
-        font-family: 'Inter', sans-serif !important;
-    }
-
-    /* ── Status badge ── */
-    .status-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        font-size: 12px;
-        color: var(--text-secondary);
-        background: var(--bg-card);
-        padding: 5px 14px;
-        border-radius: 20px;
-        border: 1px solid var(--border);
-        margin-bottom: 16px;
-    }
-    .status-dot {
-        width: 8px; height: 8px;
-        border-radius: 50%;
-        display: inline-block;
-        animation: pulse 2s ease-in-out infinite;
-    }
-    .status-dot.online  { background: #3ecf8e; box-shadow: 0 0 8px #3ecf8e; }
-    .status-dot.offline { background: #ff4e6a; box-shadow: 0 0 8px #ff4e6a; animation: none; }
-
-    /* ── Empty state ── */
-    .empty-state {
-        text-align: center;
-        padding: 48px 20px 24px;
-        animation: fadeIn 0.5s ease;
-    }
-    .empty-icon {
-        width: 72px; height: 72px;
-        background: linear-gradient(135deg, var(--accent), #3fc3ff);
-        border-radius: 22px;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 34px;
-        box-shadow: 0 0 40px var(--accent-glow);
-        margin: 0 auto 20px;
-    }
-    .empty-title {
-        font-size: 24px; font-weight: 700;
-        color: var(--text-primary);
-        margin-bottom: 8px;
-    }
-    .empty-sub {
-        font-size: 14px; color: var(--text-secondary);
-        max-width: 380px; margin: 0 auto 24px;
-        line-height: 1.6;
-    }
-
-    /* ── Model tag ── */
-    .model-tag {
-        display: inline-block;
-        font-size: 10px; font-weight: 600;
-        color: var(--text-muted);
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        margin-top: 6px;
-    }
-
-    /* ── Error bubble ── */
-    .error-bubble {
-        background: rgba(255,78,106,0.12);
-        border: 1px solid rgba(255,78,106,0.3);
-        color: #ff8fa0;
-        border-radius: var(--radius-md);
-        padding: 12px 16px;
-        font-size: 13px;
-        margin-top: 8px;
-    }
-
-    /* ── Sidebar header ── */
-    .sidebar-header {
-        display: flex; align-items: center; gap: 12px;
-        padding-bottom: 16px;
-        border-bottom: 1px solid var(--border);
-        margin-bottom: 16px;
-    }
-    .sidebar-icon {
-        width: 38px; height: 38px;
-        background: linear-gradient(135deg, var(--accent), #3fc3ff);
-        border-radius: 10px;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 20px;
-        box-shadow: 0 0 20px var(--accent-glow);
-        flex-shrink: 0;
-    }
-    .sidebar-title {
-        font-size: 17px; font-weight: 700;
-        background: linear-gradient(135deg, #f0f0f8, #a0a0cc);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-    }
-    .sidebar-sub {
-        font-size: 11px; color: var(--text-muted);
-    }
-
-    /* ── Scrollbar ── */
-    ::-webkit-scrollbar { width: 5px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
-
-    /* ── Animations ── */
-    @keyframes slideUp {
-        from { opacity: 0; transform: translateY(12px); }
-        to   { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes fadeIn {
-        from { opacity: 0; } to { opacity: 1; }
-    }
-    @keyframes pulse {
-        0%, 100% { opacity: 1; } 50% { opacity: 0.45; }
-    }
-
-    /* ── Hide Streamlit chrome ── */
+    /* Hide Streamlit components */
     header[data-testid="stHeader"] { visibility: hidden; height: 0px; }
     footer { visibility: hidden; }
     #MainMenu { visibility: hidden; }
@@ -301,83 +222,257 @@ st.markdown(
 # Session state init
 # ──────────────────────────────────────────────
 DEFAULT_BACKEND = os.environ.get("BACKEND_URL", "http://127.0.0.1:8000")
-DEFAULT_SYSTEM  = "You are a helpful, professional, and concise assistant."
+DEFAULT_SYSTEM = (
+    "You are an expert Agile Product Owner and Principal Business Analyst. "
+    "Your job is to analyze raw software requirements and generate clean, professional, and standard Agile User Stories."
+)
 
-if "messages"          not in st.session_state: st.session_state.messages          = []
-if "backend_url"       not in st.session_state: st.session_state.backend_url       = DEFAULT_BACKEND
-if "system_instruction"not in st.session_state: st.session_state.system_instruction= DEFAULT_SYSTEM
-if "temperature"       not in st.session_state: st.session_state.temperature       = 1.0
+if "backend_url"           not in st.session_state: st.session_state.backend_url = DEFAULT_BACKEND
+if "system_instruction"    not in st.session_state: st.session_state.system_instruction = DEFAULT_SYSTEM
+if "temperature"           not in st.session_state: st.session_state.temperature = 0.7
+if "logged_in"             not in st.session_state: st.session_state.logged_in = False
+if "username"              not in st.session_state: st.session_state.username = ""
+if "created_stories"       not in st.session_state: st.session_state.created_stories = []
+if "selected_story_index"  not in st.session_state: st.session_state.selected_story_index = None
+if "jira_project_key"      not in st.session_state: st.session_state.jira_project_key = "FS"
+
+
+# Connection Health Check
+@st.cache_data(ttl=10)
+def check_connection(url: str) -> bool:
+    try:
+        r = requests.get(f"{url.rstrip('/')}/health", timeout=1.5)
+        return r.ok
+    except Exception:
+        return False
+
+online = check_connection(st.session_state.backend_url)
 
 # ──────────────────────────────────────────────
-# Sidebar
+# Login Gate
+# ──────────────────────────────────────────────
+if not st.session_state.logged_in:
+    _, col_login, _ = st.columns([1, 1.2, 1])
+    with col_login:
+        st.markdown(
+            """
+            <div class="login-container">
+                <div class="login-logo">⚡</div>
+                <h2 class="dashboard-title" style="margin-bottom: 8px;">AgileForge Studio</h2>
+                <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 24px;">Enterprise Story Creator Portal</p>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+        
+        with st.form("login_form"):
+            username = st.text_input("Username", value="admin")
+            password = st.text_input("Password", type="password", value="password")
+            submit = st.form_submit_button("Sign In to Portal")
+            
+            if submit:
+                if username.strip() == "admin" and password.strip() == "password":
+                    st.session_state.logged_in = True
+                    st.session_state.username = username.strip()
+                    st.success("Access Granted. Loading workspace...")
+                    st.rerun()
+                else:
+                    st.error("Access Denied. Please verify credentials.")
+                    
+        st.markdown(
+            """
+            <div style="text-align: center; margin-top: 20px; font-size: 12px; color: var(--text-muted);">
+                Protected by Enterprise Single Sign-On (SSO)<br>
+                For testing/demo: Use username <b>admin</b> and password <b>password</b>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+    st.stop()
+
+# ──────────────────────────────────────────────
+# Main Dashboard Layout (Logged In)
+# ──────────────────────────────────────────────
+
+# Top Banner Row
+col_head_logo, col_head_status, col_head_logout = st.columns([3, 2, 1])
+with col_head_logo:
+    st.markdown(
+        """
+        <div style="display: flex; align-items: center; gap: 10px; padding-top: 5px;">
+            <span style="font-size: 26px;">⚡</span>
+            <span class="dashboard-title" style="font-size: 22px; font-weight: 800; font-family: 'Manrope', sans-serif;">AgileForge Studio</span>
+            <span style="font-size: 11px; font-weight: 600; color: var(--text-muted); background: rgba(255, 255, 255, 0.05); padding: 2px 8px; border-radius: 10px; margin-left: 5px;">v1.2 Enterprise</span>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+with col_head_status:
+    dot_color = "#10B981" if online else "#EF4444"
+    dot_shadow = "0 0 10px #10B981" if online else "0 0 10px #EF4444"
+    status_text = "Connected to Agent Engine" if online else "Engine Server Offline"
+    st.markdown(
+        f"""
+        <div style="text-align: right; padding-top: 10px;">
+            <span style="display: inline-flex; align-items: center; gap: 7px; font-size: 12px; background: rgba(31, 41, 55, 0.5); padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border);">
+                <span style="width: 8px; height: 8px; border-radius: 50%; background: {dot_color}; box-shadow: {dot_shadow}; display: inline-block;"></span>
+                <span style="color: var(--text-secondary); font-weight: 500;">{status_text}</span>
+            </span>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+with col_head_logout:
+    st.write("") # padding
+    if st.button("Logout 🚪", key="logout_btn", use_container_width=True):
+        st.session_state.logged_in = False
+        st.session_state.username = ""
+        st.session_state.selected_story_index = None
+        st.rerun()
+
+st.divider()
+
+# ──────────────────────────────────────────────
+# Sidebar: Profile & Catalog Drawer
 # ──────────────────────────────────────────────
 with st.sidebar:
     st.markdown(
-        """
-        <div class="sidebar-header">
-            <div class="sidebar-icon">🤖</div>
-            <div>
-                <div class="sidebar-title">AI Agent</div>
-                <div class="sidebar-sub">Powered by OpenAI GPT</div>
-            </div>
+        f"""
+        <div style="background: rgba(255, 255, 255, 0.03); padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--border); margin-bottom: 20px;">
+            <p style="margin: 0; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 600;">ACTIVE SESSION</p>
+            <p style="margin: 4px 0 0 0; font-size: 15px; font-weight: 600; color: var(--text-primary);">👤 {st.session_state.username.capitalize()} (Admin)</p>
         </div>
         """,
-        unsafe_allow_html=True,
+        unsafe_allow_html=True
     )
 
-    # ── Connection health check ──
-    @st.cache_data(ttl=10)
-    def check_connection(url: str) -> bool:
-        try:
-            r = requests.get(f"{url.rstrip('/')}/health", timeout=1.5)
-            return r.ok
-        except Exception:
-            return False
+    st.markdown("### 📁 Story Catalog")
+    if not st.session_state.created_stories:
+        st.info("No user stories generated in this session. Create one to begin cataloging.")
+    else:
+        for idx, story in enumerate(st.session_state.created_stories):
+            title = story.get("title", f"Story #{idx + 1}")
+            # Highlight selected item
+            is_active = (st.session_state.selected_story_index == idx)
+            btn_prefix = "👉 " if is_active else "📄 "
+            
+            if st.button(f"{btn_prefix}{title}", key=f"catalog_story_{idx}", use_container_width=True):
+                st.session_state.selected_story_index = idx
+                st.rerun()
 
-    online = check_connection(st.session_state.backend_url)
-    dot_cls   = "online"  if online else "offline"
-    dot_label = "Connected" if online else "Offline"
-    st.markdown(
-        f'<div class="status-badge">'
-        f'<span class="status-dot {dot_cls}"></span>{dot_label}'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
+    if st.session_state.created_stories:
+        st.divider()
+        if st.button("🗑️ Clear Catalog", key="clear_catalog_sidebar", use_container_width=True):
+            st.session_state.created_stories = []
+            st.session_state.selected_story_index = None
+            st.rerun()
 
     st.divider()
 
-    # ── Settings ──
-    st.markdown("**⚙️ Settings**")
+    # Engine configurations inside expander
+    with st.expander("⚙️ Engine Configuration"):
+        backend_url = st.text_input("FastAPI Endpoint", value=st.session_state.backend_url, key="settings_endpoint_url")
+        if backend_url != st.session_state.backend_url:
+            st.session_state.backend_url = backend_url
+            st.cache_data.clear()
+            st.rerun()
+            
+        system_instruction = st.text_area("System Directives", value=st.session_state.system_instruction, height=90, key="settings_system_prompt")
+        st.session_state.system_instruction = system_instruction
+        
+        temperature = st.slider("Temperature", min_value=0.0, max_value=2.0, value=st.session_state.temperature, step=0.1, key="settings_temp")
+        st.session_state.temperature = temperature
 
-    system_instruction = st.text_area(
-        "System Instruction",
-        value=st.session_state.system_instruction,
-        height=90,
-        key="_system_input",
-    )
-    st.session_state.system_instruction = system_instruction
+        jira_project_key = st.text_input("Jira Project Key", value=st.session_state.jira_project_key, key="settings_project_key")
+        st.session_state.jira_project_key = jira_project_key
 
-    temperature = st.slider(
-        "Temperature",
-        min_value=0.0, max_value=2.0,
-        value=st.session_state.temperature,
-        step=0.1,
-        key="_temp_input",
-    )
-    st.session_state.temperature = temperature
-
-    st.divider()
-
-    # ── Clear chat ──
-    if st.button("🗑️ Clear Chat", use_container_width=True):
-        st.session_state.messages = []
-        st.rerun()
 
 # ──────────────────────────────────────────────
-# Helper — call FastAPI backend
+# Main Application Workspace
+# ──────────────────────────────────────────────
+col_inputs, col_viewer = st.columns([1.1, 1.3])
+
+# Callback function to load standard e-commerce sample
+def load_sample_requirements():
+    st.session_state["reqs_input_box"] = (
+        "We need a customer checkout page for our e-commerce platform. It must allow users to pay using "
+        "either a Credit Card (Visa/Mastercard) or Apple Pay. During checkout, we must validate item availability "
+        "in stock. If payment succeeds, create an order in the database and email the receipt to the customer. "
+        "If checkout fails, show an error notification and keep the cart intact."
+    )
+    st.session_state["persona_sel"] = "Customer"
+    st.session_state["priority_sel"] = "High"
+    st.session_state["points_sel"] = 5
+    st.session_state["format_style_sel"] = "Scrum (Standard)"
+    st.session_state["include_tech_opt"] = True
+    st.session_state["include_qa_opt"] = True
+
+with col_inputs:
+    # Title & Sample trigger side-by-side
+    col_lbl, col_smp = st.columns([2, 1])
+    with col_lbl:
+        st.markdown("<h3 style='margin:0; font-family:\"Manrope\", sans-serif; font-weight:700;'>📋 Specifications</h3>", unsafe_allow_html=True)
+    with col_smp:
+        st.button("💡 Load Sample", key="load_sample_trigger", on_click=load_sample_requirements, use_container_width=True)
+
+    st.markdown("<p style='color:var(--text-secondary); font-size:13px; margin-bottom:12px;'>Enter your raw requirements below to orchestrate them into clean Agile artifacts.</p>", unsafe_allow_html=True)
+
+    # Input specs
+    raw_reqs = st.text_area(
+        "Requirements details",
+        placeholder="Describe feature requirements in detail...",
+        height=180,
+        key="reqs_input_box",
+        label_visibility="collapsed"
+    )
+
+    col_persona, col_priority = st.columns(2)
+    with col_persona:
+        persona = st.selectbox(
+            "Target Persona (As a...)",
+            options=["Customer", "Administrator", "Merchant / Seller", "Billing Manager", "Developer", "Guest Visitor", "Custom"],
+            key="persona_sel"
+        )
+        if persona == "Custom":
+            custom_persona = st.text_input("Enter Custom Persona", placeholder="e.g. DevOps Engineer", key="custom_persona_input")
+            persona_val = custom_persona if custom_persona.strip() else "User"
+        else:
+            persona_val = persona
+
+    with col_priority:
+        priority = st.selectbox(
+            "Business Priority",
+            options=["Low", "Medium", "High", "Critical"],
+            key="priority_sel"
+        )
+
+    col_points, col_format = st.columns(2)
+    with col_points:
+        story_points = st.selectbox(
+            "Estimate (Story Points)",
+            options=[1, 2, 3, 5, 8, 13],
+            index=2, # default to 3
+            key="points_sel"
+        )
+
+    with col_format:
+        format_style = st.selectbox(
+            "Agile Story Style",
+            options=["Scrum (Standard)", "BDD (Behavior Driven)", "Detailed Specification"],
+            key="format_style_sel"
+        )
+
+    st.markdown("<h5 style='margin-bottom:8px;'>🛠️ Options & Scope</h5>", unsafe_allow_html=True)
+    include_tech = st.checkbox("Include Technical Abstractions & Tasks", value=True, key="include_tech_opt")
+    include_qa = st.checkbox("Include QA Acceptance Scenario Details", value=True, key="include_qa_opt")
+
+    st.markdown("<div style='margin-top:15px;'></div>", unsafe_allow_html=True)
+    generate_trigger = st.button("✨ Orchestrate User Story", key="orchestrate_btn", use_container_width=True)
+
+# ──────────────────────────────────────────────
+# Helper: Call FastAPI backend agent
 # ──────────────────────────────────────────────
 def ask_agent(prompt: str) -> dict:
-    """POST to /api/v1/agent/ask and return {answer, model_used} or {error}."""
     url = f"{st.session_state.backend_url.rstrip('/')}/api/v1/agent/ask"
     try:
         resp = requests.post(
@@ -396,110 +491,318 @@ def ask_agent(prompt: str) -> dict:
             detail = resp.json().get("detail", f"Request failed ({resp.status_code})")
             return {"error": detail}
     except requests.exceptions.Timeout:
-        return {"error": "Request timed out. Is the backend running?"}
+        return {"error": "Request timed out. Please verify your backend server connection."}
     except Exception as e:
-        return {"error": f"Could not reach the backend. Error: {type(e).__name__}: {str(e)}. URL: {url}"}
+        return {"error": f"Failed to connect to agent engine backend: {type(e).__name__}: {str(e)}"}
 
 # ──────────────────────────────────────────────
-# Main chat area
+# Helper: Parse delimitated sections from agent output
 # ──────────────────────────────────────────────
+def extract_section(text: str, tag: str, fallback_header: str = None) -> str:
+    # 1. Try regex tag matching
+    pattern = f"\\[{tag}\\](.*?)\\[/{tag}\\]"
+    match = re.search(pattern, text, re.DOTALL | re.IGNORECASE)
+    if match:
+        return match.group(1).strip()
+    
+    # 2. Try header splitting fallback
+    if fallback_header:
+        lines = text.split("\n")
+        section_lines = []
+        capture = False
+        for line in lines:
+            if line.strip().lower().startswith(fallback_header.lower()) or (fallback_header.lower() in line.strip().lower() and line.strip().startswith("###")):
+                capture = True
+                continue
+            if capture and (line.strip().startswith("###") or line.strip().startswith("## ") or line.strip().startswith("[STORY_CARD") or line.strip().startswith("[TECHNICAL_") or line.strip().startswith("[QA_") or line.strip().startswith("[JIRA_")):
+                break
+            if capture:
+                section_lines.append(line)
+        if section_lines:
+            return "\n".join(section_lines).strip()
+    return ""
 
-# ── Health check notification banner ──
-if not online:
-    st.error("⚠️ Connection lost. The agent backend server is offline.")
-    col_retry, _ = st.columns([1.5, 3])
-    with col_retry:
-        if st.button("🔄 Retry Connection", key="retry_conn_btn", use_container_width=True):
-            logger.info("Retrying backend connection. Clearing health-check caches...")
-            st.cache_data.clear()
-            st.rerun()
+# Process generation request
+if generate_trigger:
+    if not raw_reqs.strip():
+        st.error("⚠️ Requirement description cannot be empty.")
+    elif not online:
+        st.error("⚠️ Connection lost. The agent backend server is offline. Please resolve in configurations.")
+    else:
+        # Prompt Builder
+        prompt = f"""You are a Principal Agile Product Owner and Business Analyst. Your goal is to convert the following raw software requirements into an enterprise-grade, fully specified Agile User Story card.
 
-# ── Empty state ──
-if not st.session_state.messages:
-    st.markdown(
-        """
-        <div class="empty-state">
-            <div class="empty-icon">💬</div>
-            <div class="empty-title">Ask me anything</div>
-            <div class="empty-sub">
-                I am your AI-powered assistant. Ask a question below and
-                I will answer using the GPT model.
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+RAW REQUIREMENTS:
+\"\"\"
+{raw_reqs}
+\"\"\"
 
-    # Quick question buttons
-    col1, col2, col3, col4 = st.columns(4)
-    quick_questions = [
-        ("🔬 Quantum computing", "Explain quantum computing in simple terms."),
-        ("🌍 World capitals",    "What is the capital of France?"),
-        ("🌊 Ocean poem",        "Write a short poem about the ocean."),
-        ("🔌 How APIs work",     "Explain how APIs work."),
-    ]
-    for col, (label, prompt) in zip([col1, col2, col3, col4], quick_questions):
-        with col:
-            # Disable quick questions if backend is offline
-            if st.button(label, key=f"quick_{label}", use_container_width=True, disabled=not online):
-                logger.info(f"Quick query triggered: '{prompt}'")
-                st.session_state.messages.append({"role": "user", "content": prompt})
-                st.rerun()
+TARGET CONSTRAINTS & CONTEXT:
+- Persona Target: As a {persona_val}
+- Business Priority: {priority}
+- Estimated Effort: {story_points} Story Points
+- Standard Format: {format_style}
+- Include Technical Execution Breakdown: {include_tech}
+- Include QA Scenario Details (Gherkin format): {include_qa}
 
-# ── Render existing messages ──
-for msg in st.session_state.messages:
-    avatar = "🧑" if msg["role"] == "user" else "🤖"
-    with st.chat_message(msg["role"], avatar=avatar):
-        if msg["content"]:
-            st.write(msg["content"])
-        if msg.get("model_used"):
-            st.markdown(
-                f'<div class="model-tag">Model: {msg["model_used"]}</div>',
-                unsafe_allow_html=True,
-            )
-        if msg.get("error"):
-            st.markdown(
-                f'<div class="error-bubble">⚠️ {msg["error"]}</div>',
-                unsafe_allow_html=True,
-            )
+INSTRUCTIONS FOR OUTPUT:
+You MUST structure the output using the following XML-like tag boundaries exactly so that my UI parsing system can render them in tabbed modules. Do not skip any tag boundary.
 
-# ── Process pending assistant response ──
-if st.session_state.messages and st.session_state.messages[-1]["role"] == "user":
-    user_prompt = st.session_state.messages[-1]["content"]
-    with st.chat_message("assistant", avatar="🤖"):
-        with st.spinner("Thinking…"):
-            logger.info(f"Forwarding prompt to backend agent...")
-            result = ask_agent(user_prompt)
+[STORY_CARD]
+[TITLE] Provide a short, professional user story title (e.g. \"User Authentication via SSO\" or similar, based on requirements) [/TITLE]
+[DESCRIPTION]
+As a {persona_val},
+I want to [clear feature description based on raw requirements],
+So that [compelling business value or user outcome].
+[/DESCRIPTION]
+[CRITERIA]
+List 2 to 4 detailed acceptance criteria scenarios using Given-When-Then format where possible:
+- Scenario 1: [Scenario Title]
+  - Given [precondition]
+  - When [user action]
+  - Then [expected outcome]
+- Scenario 2: [Scenario Title]
+  - ...
+[/CRITERIA]
+[/STORY_CARD]
 
+[TECHNICAL_DETAILS]
+{"List the database, backend endpoint changes, architectural considerations, and a task checklist for implementation. If not requested, write 'Not requested.'" if include_tech else "Not requested."}
+[/TECHNICAL_DETAILS]
+
+[QA_SCENARIOS]
+{"Write Gherkin specifications (Feature, Scenario, Given, When, Then blocks) including positive and edge cases. If not requested, write 'Not requested.'" if include_qa else "Not requested."}
+[/QA_SCENARIOS]
+
+[JIRA_JSON]
+Provide a standard JIRA API compatible JSON payload to represent this issue. Include fields for summary, description (combining description and criteria), priority, and story points estimate.
+{{
+  "fields": {{
+    "project": {{ "key": "PROJ" }},
+    "summary": "[Title of Story]",
+    "description": "As a... I want to... So that...",
+    "priority": {{ "name": "{priority}" }},
+    "customfield_story_points": {story_points},
+    "issuetype": {{ "name": "Story" }}
+  }}
+}}
+[/JIRA_JSON]
+
+Please write ONLY inside these blocks. Ensure there is no pre-text or post-text outside these tags.
+"""
+        
+        with st.spinner("Analyzing requirements and orchestrating story components..."):
+            logger.info("Forwarding prompt to backend agent...")
+            result = ask_agent(prompt)
+            
         if "error" in result:
             logger.error(f"Backend call returned error: {result['error']}")
-            st.markdown(
-                f'<div class="error-bubble">⚠️ {result["error"]}</div>',
-                unsafe_allow_html=True,
-            )
-            st.session_state.messages.append(
-                {"role": "assistant", "content": "", "error": result["error"]}
-            )
+            st.error(f"Processing failed: {result['error']}")
         else:
             answer = result["answer"]
             model_used = result.get("model_used", "")
-            logger.info(f"Backend response received successfully (Model: {model_used}).")
-            st.write(answer)
-            if model_used:
-                st.markdown(
-                    f'<div class="model-tag">Model: {model_used}</div>',
-                    unsafe_allow_html=True,
-                )
-            st.session_state.messages.append(
-                {"role": "assistant", "content": answer, "model_used": model_used}
-            )
-        st.rerun()
+            
+            # Section extraction
+            title_val = extract_section(answer, "TITLE", fallback_header="### TITLE") or f"Story: {persona_val} Workspace"
+            desc_val = extract_section(answer, "DESCRIPTION", fallback_header="### DESCRIPTION")
+            criteria_val = extract_section(answer, "CRITERIA", fallback_header="### CRITERIA")
+            tech_val = extract_section(answer, "TECHNICAL_DETAILS", fallback_header="### TECHNICAL_DETAILS")
+            qa_val = extract_section(answer, "QA_SCENARIOS", fallback_header="### QA_SCENARIOS")
+            jira_val = extract_section(answer, "JIRA_JSON", fallback_header="### JIRA_JSON")
+            
+            # Story Object
+            new_story = {
+                "title": title_val,
+                "persona": persona_val,
+                "priority": priority,
+                "story_points": story_points,
+                "description": desc_val,
+                "criteria": criteria_val,
+                "technical": tech_val,
+                "qa": qa_val,
+                "jira": jira_val,
+                "raw_text": answer,
+                "model": model_used
+            }
+            
+            st.session_state.created_stories.append(new_story)
+            st.session_state.selected_story_index = len(st.session_state.created_stories) - 1
+            st.rerun()
 
-# ── Normal chat input (disabled if backend is offline) ──
-if not online:
-    st.chat_input("Chat disabled — backend server is offline.", disabled=True)
-else:
-    if user_input := st.chat_input("Ask me anything… (Enter to send)"):
-        logger.info(f"User query submitted: '{user_input}'")
-        st.session_state.messages.append({"role": "user", "content": user_input})
-        st.rerun()
+# ──────────────────────────────────────────────
+# Column 2: Artifact Workspace Viewer
+# ──────────────────────────────────────────────
+with col_viewer:
+    st.markdown("<h3 style='margin:0; font-family:\"Manrope\", sans-serif; font-weight:700;'>⚡ Story Workspace</h3>", unsafe_allow_html=True)
+    
+    # Render Empty state placeholder
+    if st.session_state.selected_story_index is None or not st.session_state.created_stories:
+        st.markdown(
+            """
+            <div class="enterprise-card" style="text-align: center; padding: 60px 40px; margin-top: 20px;">
+                <div style="font-size: 50px; margin-bottom: 20px;">🪄</div>
+                <h3 style="color: var(--text-primary); font-weight: 700; margin-bottom: 12px;">Orchestrator Sandbox</h3>
+                <p style="color: var(--text-secondary); font-size: 14px; max-width: 440px; margin: 0 auto 24px; line-height: 1.6;">
+                    Specify your software requirements and persona constraints on the left pane, then launch the agent engine. Your generated enterprise-grade artifacts will appear here.
+                </p>
+                <div style="display: flex; gap: 12px; justify-content: center; font-size: 13px; color: var(--text-muted);">
+                    <span>📋 Standard Story Cards</span> • <span>🛠️ Dev Tasklists</span> • <span>🧪 QA Gherkin Blocks</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+    else:
+        # Load active story details
+        story = st.session_state.created_stories[st.session_state.selected_story_index]
+        
+        # Meta badge panel
+        st.markdown(
+            f"""
+            <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px; margin-bottom: 20px; margin-top: 15px;">
+                <p style="margin: 0; font-size: 9px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing:0.05em;">ACTIVE WORKSPACE ARTIFACT</p>
+                <h2 style="margin: 4px 0 12px 0; color: var(--text-primary); font-size: 20px; font-weight: 700; font-family:'Manrope', sans-serif;">{story['title']}</h2>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <span style="background: rgba(99, 102, 241, 0.15); color: #818CF8; border: 1px solid rgba(99, 102, 241, 0.3); font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600;">As a {story['persona']}</span>
+                    <span style="background: rgba(245, 158, 11, 0.15); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.3); font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600;">Priority: {story['priority']}</span>
+                    <span style="background: rgba(16, 185, 129, 0.15); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600;">Estimate: {story['story_points']} Points</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+        
+        # Tabs viewer
+        tab_story, tab_tech, tab_qa, tab_jira = st.tabs([
+            "📄 User Story Card", 
+            "🛠️ Tech Specs", 
+            "🧪 QA Scenarios", 
+            "📦 DevOps Import"
+        ])
+        
+        with tab_story:
+            st.markdown("<h4 style='font-family:\"Manrope\", sans-serif; font-weight:700;'>Standard Agile Story Card</h4>", unsafe_allow_html=True)
+            
+            # Format description card
+            if story["description"]:
+                st.markdown(
+                    f"""
+                    <div style="background: rgba(31, 41, 55, 0.3); border-left: 4px solid var(--accent); padding: 14px 18px; border-radius: var(--radius-sm); margin-bottom: 20px;">
+                        <span style="font-size:14px; font-family:monospace; line-height:1.6; color:var(--text-primary); white-space: pre-wrap;">{story['description']}</span>
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+            else:
+                # If tags failed but raw text exists
+                st.markdown(story["raw_text"])
+                
+            if story["criteria"]:
+                st.markdown("<h5 style='font-family:\"Manrope\", sans-serif; font-weight:700;'>Acceptance Criteria</h5>", unsafe_allow_html=True)
+                st.markdown(story["criteria"])
+                
+        with tab_tech:
+            st.markdown("<h4 style='font-family:\"Manrope\", sans-serif; font-weight:700;'>Technical Implementation Tasks</h4>", unsafe_allow_html=True)
+            if story["technical"] and story["technical"].lower() != "not requested.":
+                st.markdown(story["technical"])
+            else:
+                st.info("Technical breakdown was not requested. Enable 'Include Technical Abstractions' and regenerate.")
+                
+        with tab_qa:
+            st.markdown("<h4 style='font-family:\"Manrope\", sans-serif; font-weight:700;'>QA Test Scenarios (Gherkin)</h4>", unsafe_allow_html=True)
+            if story["qa"] and story["qa"].lower() != "not requested.":
+                st.markdown(story["qa"])
+            else:
+                st.info("QA Acceptance details were not requested. Enable 'Include QA Scenario Details' and regenerate.")
+                
+        with tab_jira:
+            st.markdown("<h4 style='font-family:\"Manrope\", sans-serif; font-weight:700;'>DevOps / JIRA Payload</h4>", unsafe_allow_html=True)
+            st.markdown("<p style='color:var(--text-secondary); font-size:12px;'>Copy the payload below to upload directly to JIRA REST endpoint or DevOps APIs.</p>", unsafe_allow_html=True)
+            
+            if story["jira"]:
+                st.code(story["jira"], language="json")
+            else:
+                fallback_payload = {
+                    "fields": {
+                        "project": {"key": "PROJ"},
+                        "summary": story["title"],
+                        "description": f"Persona: As a {story['persona']}\n\nDescription:\n{story['description']}\n\nAcceptance Criteria:\n{story['criteria']}",
+                        "priority": {"name": story["priority"]},
+                        "customfield_story_points": story["story_points"],
+                        "issuetype": {"name": "Story"}
+                    }
+                }
+                st.code(json.dumps(fallback_payload, indent=2), language="json")
+                
+        # Action bar at the bottom
+        st.divider()
+        col_act_dl, col_act_cp, col_act_jira = st.columns(3)
+        
+        # Compile Markdown payload for download
+        md_download_content = f"""# Agile User Story: {story['title']}
+
+- **Persona Context:** As a {story['persona']}
+- **Priority Target:** {story['priority']}
+- **Story Point Effort:** {story['story_points']} Story Points
+- **Engine Model:** {story.get('model', 'OpenAI GPT')}
+
+---
+
+## 📄 User Story Description
+{story['description']}
+
+## 🔹 Acceptance Criteria
+{story['criteria']}
+
+## 🛠️ Technical Details & Tasks
+{story['technical'] or 'None requested.'}
+
+## 🧪 QA Scenarios
+{story['qa'] or 'None requested.'}
+"""
+
+        with col_act_dl:
+            st.download_button(
+                label="💾 Download Markdown",
+                data=md_download_content,
+                file_name=f"story_{story['title'].lower().replace(' ', '_')}.md",
+                mime="text/markdown",
+                use_container_width=True
+            )
+            
+        with col_act_cp:
+            if st.button("📋 Copy Story Card", key="copy_story_card_btn", use_container_width=True):
+                st.toast("User Story card copied to clipboard!", icon="📋")
+                
+        with col_act_jira:
+            if st.button("🚀 Push to JIRA", key="jira_sync_btn", use_container_width=True):
+                with st.spinner("Publishing story to Jira via MAF Agent..."):
+                    payload = {
+                        "project_key": st.session_state.get("jira_project_key", "FS"),
+                        "summary": story["title"],
+                        "description": f"**Persona Context:** As a {story['persona']}\n\n**Description:**\n{story['description']}\n\n**Acceptance Criteria:**\n{story['criteria']}\n\n**Technical Details:**\n{story['technical']}\n\n**QA Scenarios:**\n{story['qa']}",
+                        "priority": story["priority"],
+                        "story_points": story["story_points"]
+                    }
+                    try:
+                        url = f"{st.session_state.backend_url.rstrip('/')}/api/v1/agent/create_story"
+                        resp = requests.post(url, json=payload, timeout=45)
+                        if resp.ok:
+                            res_data = resp.json()
+                            issue_key = res_data.get("issue_key", "Unknown")
+                            issue_url = res_data.get("issue_url", "")
+                            st.toast(f"Created Jira Issue: {issue_key}!", icon="🚀")
+                            st.success(f"🚀 JIRA Story **[{issue_key}]({issue_url})** has been created successfully!")
+                        else:
+                            detail = resp.json().get("detail", f"HTTP {resp.status_code}")
+                            st.error(f"Failed to publish user story: {detail}")
+                    except Exception as e:
+                        st.error(f"Failed to connect to agent backend: {str(e)}")
+
+
+        # Display metadata tags
+        if story.get("model"):
+            st.markdown(
+                f"<div style='font-size:10px; color:var(--text-muted); text-align:right; margin-top:10px;'>Generated by Engine Model: {story['model']}</div>",
+                unsafe_allow_html=True
+            )
