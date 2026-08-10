@@ -334,6 +334,85 @@ with col_head_logout:
 st.divider()
 
 # ──────────────────────────────────────────────
+# Helper: Parse delimitated sections from agent output
+# ──────────────────────────────────────────────
+def extract_section(text: str, tag: str, fallback_header: str = None) -> str:
+    pattern = f"\\[{tag}\\](.*?)\\[/{tag}\\]"
+    match = re.search(pattern, text, re.DOTALL | re.IGNORECASE)
+    if match:
+        return match.group(1).strip()
+    
+    if fallback_header:
+        lines = text.split("\n")
+        section_lines = []
+        capture = False
+        for line in lines:
+            if line.strip().lower().startswith(fallback_header.lower()) or (fallback_header.lower() in line.strip().lower() and line.strip().startswith("###")):
+                capture = True
+                continue
+            if capture and (line.strip().startswith("###") or line.strip().startswith("## ") or line.strip().startswith("[STORY_CARD") or line.strip().startswith("[TECHNICAL_") or line.strip().startswith("[QA_") or line.strip().startswith("[JIRA_")):
+                break
+            if capture:
+                section_lines.append(line)
+        if section_lines:
+            return "\n".join(section_lines).strip()
+    return ""
+
+# ──────────────────────────────────────────────
+# Helper: Fetch past story history from MongoDB
+# ──────────────────────────────────────────────
+def fetch_mongodb_history() -> list:
+
+    backend_base = st.session_state.get("backend_url", "http://127.0.0.1:8000")
+    if not backend_base:
+        backend_base = "http://127.0.0.1:8000"
+    url = f"{backend_base.rstrip('/')}/api/v1/agent/history"
+    
+    try:
+        resp = requests.get(url, timeout=15)
+        if resp.ok:
+            items = resp.json()
+            stories = []
+            for item in items:
+                answer = item.get("answer", "")
+                title_val = extract_section(answer, "TITLE", fallback_header="### TITLE")
+                if not title_val:
+                    raw_prompt = item.get("prompt", "")
+                    if "RAW REQUIREMENTS:" in raw_prompt:
+                        raw_prompt = raw_prompt.split("RAW REQUIREMENTS:")[1].split("TARGET CONSTRAINTS")[0].strip()
+                    title_val = raw_prompt[:45].strip() or "Saved User Story"
+
+                desc_val = extract_section(answer, "DESCRIPTION", fallback_header="### DESCRIPTION")
+                criteria_val = extract_section(answer, "CRITERIA", fallback_header="### CRITERIA")
+                tech_val = extract_section(answer, "TECHNICAL_DETAILS", fallback_header="### TECHNICAL_DETAILS")
+                qa_val = extract_section(answer, "QA_SCENARIOS", fallback_header="### QA_SCENARIOS")
+                jira_val = extract_section(answer, "JIRA_JSON", fallback_header="### JIRA_JSON")
+                
+                stories.append({
+                    "title": title_val,
+                    "persona": "Customer",
+                    "priority": "Medium",
+                    "story_points": 3,
+                    "description": desc_val,
+                    "criteria": criteria_val,
+                    "technical": tech_val,
+                    "qa": qa_val,
+                    "jira": jira_val,
+                    "raw_text": answer,
+                    "model": item.get("model_used", "OpenAI GPT"),
+                    "token_usage": item.get("token_usage"),
+                    "agent_history": item.get("agent_history", []),
+                    "created_at": item.get("created_at", "")
+                })
+            return stories
+        else:
+            logger.error(f"MongoDB history API returned HTTP {resp.status_code}: {resp.text}")
+    except Exception as e:
+        logger.error(f"Failed to fetch MongoDB history: {e}", exc_info=True)
+    return []
+
+
+# ──────────────────────────────────────────────
 # Sidebar: Profile & Catalog Drawer
 # ──────────────────────────────────────────────
 with st.sidebar:
@@ -348,12 +427,33 @@ with st.sidebar:
     )
 
     st.markdown("### 📁 Story Catalog")
+    
+    col_hist_load, col_hist_clear = st.columns(2)
+    with col_hist_load:
+        if st.button("📥 Load MongoDB", key="load_mongo_sidebar", use_container_width=True):
+            with st.spinner("Fetching stories from MongoDB..."):
+                mongo_stories = fetch_mongodb_history()
+                if mongo_stories:
+                    st.session_state.created_stories = mongo_stories
+                    st.session_state.selected_story_index = 0
+                    st.toast(f"Loaded {len(mongo_stories)} stories from MongoDB!", icon="🍃")
+                    st.rerun()
+                else:
+                    st.warning("No past stories found in MongoDB.")
+                    
+    with col_hist_clear:
+        if st.button("🗑️ Clear", key="clear_catalog_sidebar", use_container_width=True):
+            st.session_state.created_stories = []
+            st.session_state.selected_story_index = None
+            st.rerun()
+
+    st.markdown("<div style='margin-top:10px;'></div>", unsafe_allow_html=True)
+
     if not st.session_state.created_stories:
-        st.info("No user stories generated in this session. Create one to begin cataloging.")
+        st.info("No active stories in catalog. Click '📥 Load MongoDB' or generate a story to begin.")
     else:
         for idx, story in enumerate(st.session_state.created_stories):
             title = story.get("title", f"Story #{idx + 1}")
-            # Highlight selected item
             is_active = (st.session_state.selected_story_index == idx)
             btn_prefix = "👉 " if is_active else "📄 "
             
@@ -361,14 +461,8 @@ with st.sidebar:
                 st.session_state.selected_story_index = idx
                 st.rerun()
 
-    if st.session_state.created_stories:
-        st.divider()
-        if st.button("🗑️ Clear Catalog", key="clear_catalog_sidebar", use_container_width=True):
-            st.session_state.created_stories = []
-            st.session_state.selected_story_index = None
-            st.rerun()
-
     st.divider()
+
 
     # Engine configurations inside expander
     with st.expander("⚙️ Engine Configuration"):
