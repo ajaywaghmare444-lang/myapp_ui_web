@@ -416,6 +416,9 @@ def fetch_mongodb_history() -> list:
 # Sidebar: Profile & Catalog Drawer
 # ──────────────────────────────────────────────
 with st.sidebar:
+    st.markdown("### 🧭 Navigation")
+    app_mode = st.radio("Select View:", ["📋 Story Workspace", "💬 Copilot Chat"], label_visibility="collapsed")
+    st.divider()
     st.markdown(
         f"""
         <div style="background: rgba(255, 255, 255, 0.03); padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--border); margin-bottom: 20px;">
@@ -483,7 +486,72 @@ with st.sidebar:
 
 
 # ──────────────────────────────────────────────
+# ──────────────────────────────────────────────
+# Chat Page View
+# ──────────────────────────────────────────────
+if app_mode == "💬 Copilot Chat":
+    st.markdown('<h2 style="font-family:Manrope, sans-serif; font-weight:700;">💬 AgileForge Copilot Chat</h2>', unsafe_allow_html=True)
+    st.markdown('<p style="color:var(--text-secondary); font-size:14px; margin-bottom:20px;">Interact with the AgileForge Intelligent Agent directly to discuss requirements, clarify stories, or ask code questions.</p>', unsafe_allow_html=True)
+    
+    # Store chat history in session state
+    if "copilot_messages" not in st.session_state:
+        st.session_state.copilot_messages = []
+        
+    # Container for messages
+    chat_container = st.container()
+    with chat_container:
+        for msg in st.session_state.copilot_messages:
+            with st.chat_message(msg["role"]):
+                st.markdown(msg["content"])
+                
+    # Chat input
+    if prompt := st.chat_input("Ask a question..."):
+        # Display user message
+        with chat_container:
+            with st.chat_message("user"):
+                st.markdown(prompt)
+        st.session_state.copilot_messages.append({"role": "user", "content": prompt})
+        
+        # Prepare session ID
+        if "copilot_session_id" not in st.session_state:
+            import uuid
+            st.session_state.copilot_session_id = f"session_{uuid.uuid4().hex[:8]}"
+            
+        # Call backend API
+        backend_url = st.session_state.get("backend_url", "http://127.0.0.1:8000")
+        clean_url = backend_url.rstrip("/")
+        
+        with chat_container:
+            with st.chat_message("assistant"):
+                message_placeholder = st.empty()
+                with st.spinner("Thinking..."):
+                    try:
+                        response = requests.post(
+                            f"{clean_url}/api/v1/agent/chat",
+                            json={
+                                "session_id": st.session_state.copilot_session_id,
+                                "message": prompt
+                            },
+                            timeout=30
+                        )
+                        if response.status_code == 200:
+                            data = response.json()
+                            reply = data.get("answer", "")
+                            message_placeholder.markdown(reply)
+                            st.session_state.copilot_messages.append({"role": "assistant", "content": reply})
+                        else:
+                            error_msg = f"Error: Received status code {response.status_code} from backend."
+                            message_placeholder.error(error_msg)
+                    except Exception as e:
+                        error_msg = f"Error connecting to backend: {e}"
+                        message_placeholder.error(error_msg)
+        st.rerun()
+        
+    st.stop()
+
+# ──────────────────────────────────────────────
 # Main Application Workspace
+# ──────────────────────────────────────────────
 # ──────────────────────────────────────────────
 col_inputs, col_viewer = st.columns([1.1, 1.3])
 
